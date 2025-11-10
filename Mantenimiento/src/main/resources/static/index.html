@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Mantenimiento</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container mt-4">
+    <h2>Listado de Equipos</h2>
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Marca</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+            <th>Tecnico</th>
+        </tr>
+        </thead>
+        <tbody id="tablaEquipos"></tbody>
+    </table>
+
+    <h2 class="mt-5">Formulario de Equipo</h2>
+    <form id="formEquipo">
+        <input type="hidden" id="idEquipo">
+        <div class="mb-3">
+            <label>Nombre</label>
+            <input type="text" class="form-control" id="nombre" required>
+        </div>
+        <div class="mb-3">
+            <label>Marca</label>
+            <input type="text" class="form-control" id="marca" required>
+        </div>
+        <div class="mb-3">
+            <label>Estado</label>
+            <input type="text" class="form-control" id="estado" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <button type="button" class="btn btn-secondary" onclick="cancelarEdicion()">Cancelar</button>
+    </form>
+</div>
+
+<div class="mb-3">
+    <label for="tecnico">Técnico</label>
+    <select id="tecnico" class="form-control" required>
+        <option value="">Seleccione un técnico</option>
+    </select>
+</div>
+
+<script>
+    function cargarEquipos() {
+        fetch('/api/equipos')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('tablaEquipos');
+                tbody.innerHTML = '';
+                data.forEach(e => {
+                    tbody.innerHTML += `
+              <tr>
+                <td>${e.id ?? ''}</td>
+                <td>${e.nombre ?? 'Sin nombre'}</td>
+                <td>${e.marca ?? 'Sin marca'}</td>
+                <td>${e.estado ?? 'Sin estado'}</td>
+                <td>
+                  <button class="btn btn-warning btn-sm" onclick="editarEquipo(${e.id}, '${e.nombre}', '${e.marca}', '${e.estado}')">Editar</button>
+                  <button class="btn btn-danger btn-sm" onclick="eliminarEquipo(${e.id})">Eliminar</button>
+                </td>
+              </tr>
+            `;
+                });
+            });
+    }
+
+    function eliminarEquipo(id) {
+        if (confirm('¿Eliminar este equipo?')) {
+            fetch(`/api/equipos/${id}`, { method: 'DELETE' })
+                .then(res => {
+                    if (res.ok) {
+                        alert('Equipo eliminado');
+                        cargarEquipos();
+                    } else {
+                        alert('Error al eliminar');
+                    }
+                });
+        }
+    }
+
+    function editarEquipo(id, nombre, marca, estado) {
+        document.getElementById('idEquipo').value = id;
+        document.getElementById('nombre').value = nombre;
+        document.getElementById('marca').value = marca;
+        document.getElementById('estado').value = estado;
+        document.getTecnicoByID('Tecnico').value = tecnico;
+    }
+
+    function cancelarEdicion() {
+        document.getElementById('formEquipo').reset();
+        document.getElementById('idEquipo').value = '';
+    }
+
+    document.getElementById('formEquipo').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const id = document.getElementById('idEquipo').value;
+        const equipo = {
+            nombre: document.getElementById('nombre').value,
+            marca: document.getElementById('marca').value,
+            estado: document.getElementById('estado').value
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `/api/equipos/${id}` : '/api/equipos';
+
+        fetch(url, {
+            method: metodo,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(equipo)
+        })
+            .then(res => {
+                if (res.ok) {
+                    alert(id ? 'Equipo actualizado' : 'Equipo guardado');
+                    cargarEquipos();
+                    this.reset();
+                    document.getElementById('idEquipo').value = '';
+                } else {
+                    alert('Error al guardar');
+                }
+            });
+    });
+
+    cargarEquipos();
+</script>
+</body>
+</html>
